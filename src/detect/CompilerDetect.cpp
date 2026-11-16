@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdarg>
+#include <ctime>
 #include <cstdio>
 #include <cstring>
 #include <set>

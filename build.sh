@@ -83,13 +83,13 @@ build_with_mingw() {
     C64=$(find_mingw64); C32=$(find_mingw32)
     if [ -n "$C64" ]; then
         echo "[mingw x64] CLI -> build/MVPALGORITHM_CLI_x64.exe"
-        "$C64" $CXXFLAGS $SRC $ZCLIFLAGS -o build/MVPALGORITHM_CLI_x64.exe
+        "$C64" $CXXFLAGS $SRC $CLIFLAGS -o build/MVPALGORITHM_CLI_x64.exe
         echo "[mingw x64] GUI -> build/MVPALGORITHM_GUI_x64.exe"
         "$C64" $CXXFLAGS $GUI $(echo $SRC | sed 's/src\/cli\/main.cpp//') $WINLIBS $WINFLAGS -o build/MVPALGORITHM_GUI_x64.exe
     fi
     if [ -n "$C32" ]; then
         echo "[mingw x86] CLI -> build/MVPALGORITHM_CLI_x86.exe"
-        "$C32" $CXXFLAGS $SRC $ZCLIFLAGS -o build/MVPALGORITHM_CLI_x86.exe
+        "$C32" $CXXFLAGS $SRC $CLIFLAGS -o build/MVPALGORITHM_CLI_x86.exe
         echo "[mingw x86] GUI -> build/MVPALGORITHM_GUI_x86.exe"
         "$C32" $CXXFLAGS $GUI $(echo $SRC | sed 's/src\/cli\/main.cpp//') $WINLIBS $WINFLAGS -o build/MVPALGORITHM_GUI_x86.exe
     fi
@@ -103,31 +103,55 @@ build_with_mingw() {
 # NEDEN: zig x86 hedefinde SizeOfStackReserve=0x400 (1KB!) ve Commit=0 uretilir;
 # boyle bir exe Windows'ta CRT baslangicinda aninda coker -> HIC cikti vermez.
 # Linux'ta 8MB stack var, bu yuzden hata sadece Windows'ta gorunur.
+#
+# DIKKAT (v2 - kritik offset hatasi duzeltildi):
+#   IMAGE_OPTIONAL_HEADER icinde SizeOfHeaders HER ZAMAN +60'ta,
+#   SizeOfStackReserve ise PE32 (0x10b) VE PE32+ (0x20b) icinde de +72'dedir.
+#   (PE32+ BaseOfData alani yoktur ama o fark +24 ImageBase'te telafi edilir.)
+#   Eski kod PE32 icin off=60 kullaniyordu -> 16MB stack degeri
+#   SizeOfHeaders'in UZERINE yaziliyordu (SizeOfHeaders=0x1000000) ->
+#   gercek Windows yukleyicisi imaji sessizce reddediyor (sifir cikti).
+#   Wine gevsek oldugu icin Wine'da calisiyor gibi gorunuyordu.
+#   PE32'de Stack alanlari 4B (+72 res, +76 com), PE32+'de 8B (+72 res, +80 com).
 # ============================================================================
 fix_pe_headers() {
     python3 - << 'PYFIX'
 import struct, glob, os
 STACK_RESERVE = 16*1024*1024   # 16 MB
 STACK_COMMIT  =   256*1024     # 256 KB
+fail = False
 for fn in sorted(glob.glob('build/MVPALGORITHM_*.exe')):
     buf = bytearray(open(fn,'rb').read())
     pe = struct.unpack('<I', buf[0x3c:0x40])[0]
     opt = pe + 24
     magic = struct.unpack('<H', buf[opt:opt+2])[0]
-    off = 60 if magic == 0x10b else 72          # SizeOfStackReserve ofseti (PE32 / PE32+)
-    res, com = struct.unpack('<II', buf[opt+off:opt+off+8])
+    if magic == 0x10b:      # PE32
+        res_off, com_off, res_fmt = 72, 76, '<I'
+    elif magic == 0x20b:    # PE32+
+        res_off, com_off, res_fmt = 72, 80, '<Q'
+    else:
+        print('  PE fix: HATA', fn, f'bilinmeyen magic {magic:#x}'); fail = True; continue
     changed = []
+    res = struct.unpack_from(res_fmt, buf, opt+res_off)[0]
+    com = struct.unpack_from(res_fmt, buf, opt+com_off)[0]
     if res < STACK_RESERVE:
-        buf[opt+off:opt+off+4]   = struct.pack('<I', STACK_RESERVE); changed.append(f'stackReserve 0x{res:x}->0x{STACK_RESERVE:x}')
+        struct.pack_into(res_fmt, buf, opt+res_off, STACK_RESERVE); changed.append(f'stackReserve 0x{res:x}->0x{STACK_RESERVE:x}')
     if com < STACK_COMMIT:
-        buf[opt+off+4:opt+off+8] = struct.pack('<I', STACK_COMMIT);  changed.append(f'stackCommit 0x{com:x}->0x{STACK_COMMIT:x}')
+        struct.pack_into(res_fmt, buf, opt+com_off, STACK_COMMIT); changed.append(f'stackCommit 0x{com:x}->0x{STACK_COMMIT:x}')
     isgui = 'GUI' in os.path.basename(fn)
     want = 2 if isgui else 3
     sub = struct.unpack('<H', buf[opt+68:opt+70])[0]
     if sub != want:
         buf[opt+68:opt+70] = struct.pack('<H', want); changed.append(f'subsystem {sub}->{want}')
     open(fn,'wb').write(bytes(buf))
-    print('  PE fix:', os.path.basename(fn), 'OK' if changed else '(zaten dogru)', '; '.join(changed))
+    # Dogrulama: SizeOfHeaders (+60) saglam kalmali, stack reserve dogru yerde olmali
+    soh = struct.unpack_from('<I', buf, opt+60)[0]
+    res2 = struct.unpack_from(res_fmt, buf, opt+res_off)[0]
+    status = 'OK' if (soh <= 0x1000 and res2 >= STACK_RESERVE) else 'HATA'
+    if status != 'OK': fail = True
+    print(f'  PE fix: {os.path.basename(fn):32s} {status} SizeOfHeaders={soh:#x} stackReserve={res2:#x} {" ; ".join(changed) if changed else "(zaten dogru)"}')
+if fail:
+    print('PE fix BASARISIZ - derleme durduruluyor'); raise SystemExit(1)
 PYFIX
 }
 

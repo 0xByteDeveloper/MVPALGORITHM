@@ -85,7 +85,12 @@ static void printBanner(const char* path) {
     printf(" Analiz basliyor...\n\n");
 }
 
-int main(int argc, char** argv) {
+// Cift giris noktasi (v1.2):
+//   - mingw/clang default   -> mainCRTStartup  -> main()
+//   - -municode ile derleme -> wmainCRTStartup -> wmain()
+// Her ikisi de asagidaki mvpMain'i cagirir; wmain UTF-8'e cevirir.
+// Boylece derleme scripti -municode ile/ile savrulabilir, ikisi de calisir.
+static int mvpMain(int argc, char** argv) {
     setupConsole();
     installCrashFilter();
     if (argc < 2) {
@@ -201,4 +206,33 @@ int main(int argc, char** argv) {
         printf("==================================================================\n");
     }
     return 0;
+}
+
+#ifdef _WIN32
+// wmain: -municode derlemeleri icin. wchar_t argv UTF-8 char argv'ye cevrilir
+// ( Turkce/Unicode yollar dogru calisir; ic motor UTF-8 bayt ile calisir).
+static char* dupWideToUtf8(const wchar_t* w) {
+    int n = WideCharToMultiByte(CP_UTF8, 0, w, -1, nullptr, 0, nullptr, nullptr);
+    if (n <= 0) return nullptr;
+    char* s = (char*)HeapAlloc(GetProcessHeap(), 0, (SIZE_T)n);
+    if (s) WideCharToMultiByte(CP_UTF8, 0, w, -1, s, n, nullptr, nullptr);
+    return s;
+}
+
+int wmain(int argc, wchar_t** argv) {
+    char** uargv = (char**)HeapAlloc(GetProcessHeap(), 0, sizeof(char*) * (size_t)(argc + 1));
+    if (!uargv) return 2;
+    for (int i = 0; i < argc; ++i) uargv[i] = dupWideToUtf8(argv[i]);
+    uargv[argc] = nullptr;
+    int rc = mvpMain(argc, uargv);
+    for (int i = 0; i < argc; ++i)
+        if (uargv[i]) HeapFree(GetProcessHeap(), 0, uargv[i]);
+    HeapFree(GetProcessHeap(), 0, uargv);
+    return rc;
+}
+#endif
+
+// Linux/detay ANSI girisleri (default startup)
+int main(int argc, char** argv) {
+    return mvpMain(argc, argv);
 }

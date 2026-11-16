@@ -6,7 +6,6 @@
 #include "TlsInternal.h"
 #include <cstring>
 #include <cstdarg>
-#include <cstdio>
 #include <algorithm>
 
 namespace tls {
@@ -194,16 +193,16 @@ void analyzeStatic(const pedetect::PeInfo& pe, TlsAnalysis& out) {
     out.analyzed = true;
 
     // --- Statik algoritmalar (S01..S18 + E01..E08) ---
-    tlsStaticCore(pe, out);           // S01-S07, S13, S15, S16, S17
-    tlsSectionScan(pe, out);          // S04, S05, S08, S18, E02
-    tlsCodeScan(pe, out);             // S09, S10, E07
-    tlsAntiAnalysis(pe, out);         // S11, S12, S14, E01, E03-E06, E08
+    tlsStaticCore(pe, out);
+    tlsSectionScan(pe, out);
+    tlsCodeScan(pe, out);
+    tlsAntiAnalysis(pe, out);
 
     // --- Derleyici-ozel duzenler ---
-    tlsCompilerLayouts(pe, out);      // C01..C12
+    tlsCompilerLayouts(pe, out);
 
     // --- Packer-ozel yorumlar ---
-    tlsPackerLayouts(pe, out);        // P01..P12
+    tlsPackerLayouts(pe, out);
 
     // --- ozet ---
     out.tlsDetected = out.directoryPresent || out.hiddenTls || out.callbackCount > 0;
@@ -223,7 +222,6 @@ void analyzeStatic(const pedetect::PeInfo& pe, TlsAnalysis& out) {
     } else {
         out.confidence = 0;
     }
-
     out.verdictTr = tlsVerdictTr(out);
     out.verdictEn = tlsVerdictEn(out);
 }
@@ -235,15 +233,20 @@ std::string tlsVerdictTr(const TlsAnalysis& t) {
         s += " (Negatif tespit: S01/S08/S09/S10 hepsi kapali)";
         return s;
     }
+    // KRITIK DÜZELTME (v1.1): format ile argüman sayisi eslestirildi.
+    // Onceki surumde 8 donusturucu + 9 arguman vardi: %.0f char* aliyor,
+    // %s double aliyordu -> Windows x86'da strlen(garbage) => SESSIZ CRASH.
+    // (Linux x86-64'te double xmm0'dan okundugu icin yanlislikla calisiyordu.)
+    std::string recovered;
+    if (t.recoveredCallbackCount > 0)
+        recovered = std::string(" [+") + std::to_string(t.recoveredCallbackCount) + " kurtarilan (E06)]";
     std::snprintf(buf, sizeof(buf),
-        "TLS %s (dizin RVA 0x%X, boyut 0x%X)%s | callback(loader): %d%s | guven: %.0f%% | %s",
+        "TLS %s (dizin RVA 0x%X, boyut 0x%X)%s | callback(loader): %d%s%s | guven: %.0f%% | %s",
         t.hiddenTls ? "GIZLI modda bulundu" : "bulundu",
         t.directoryRva, t.directorySize,
         t.directorySizeZero ? " [SIZE=0!]" : "",
         t.callbackCount,
-        t.recoveredCallbackCount > 0
-            ? (std::string(" [+") + std::to_string(t.recoveredCallbackCount) + " kurtarilan (E06)]").c_str()
-            : "",
+        recovered.c_str(),
         t.decoySuspected ? " [tuzak/decoy suphesi]" : "",
         t.confidence,
         t.tlsLayoutFamily.c_str());

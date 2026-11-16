@@ -2,6 +2,7 @@
 // PeDetect MVP - raporlayici (TR+EN metin + JSON)
 // Etiketler EN, aciklamalar TR (kullanici tercihi: TR + EN karisik)
 // ============================================================================
+
 #include "Reporter.h"
 #include <cstdio>
 #include <cstring>

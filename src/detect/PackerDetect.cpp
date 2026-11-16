@@ -29,7 +29,7 @@ namespace {
 
     const PackerSig kPackerSigs[] = {
         {"UPX",            "upx0;upx1;upx2",                  "upx!;$info: this file is packed with the upx;upx -> ", "", "UPX0/UPX1/UPX2 bolumleri veya UPX! imzasi"},
-        {"MPRESS",         "mpress1;mpress2;.mpress1;.mpress2", "mpress", "", "MPRESS1/MPRESS2 bolumleri"},
+        {"MPRESS",         "mpress1;mpress2;.mpress1;.mpress2", "mpress1;mpress2;mpress1.\x16", "", "MPRESS1/MPRESS2 bolumleri"},
         {"ASPack",         ".aspack;.adata",                  "aspack", "", ".aspack/.adata bolumleri"},
         {"Themida",        ".themida;.winlice",               "themida;winlicense", "", "Themida/WinLicense bolumleri veya dizesi"},
         {"VMProtect",      ".vmp;.vmp0;.vmp1;.vmp2",          "vmprotect", "", ".vmp* bolumleri (VMProtect 1.x-3.x)"},
@@ -88,7 +88,11 @@ void packerDetectExt(const PeInfo& pe, const StringIndex& si, PackerInfo& p) {
     std::string impNames;
     for (const auto& i : pe.imports) impNames += toLowerX(i.dll) + ";";
 
-    // kanit tabanli eslesme
+    // kanit tabanli eslesme (SKORLU: ilk vuran degil, en guclu kanit kazanir)
+    // bolum kaniti (3) > import kaniti (2) > dize kaniti (1)
+    const PackerSig* best = nullptr;
+    int bestScore = 0;
+    bool bestSec = false, bestStr = false, bestImp = false;
     for (const auto& sig : kPackerSigs) {
         bool secHit = false, strHit = false, impHit = false;
         // bolumler
@@ -128,14 +132,23 @@ void packerDetectExt(const PeInfo& pe, const StringIndex& si, PackerInfo& p) {
             }
         }
         if (secHit || strHit || impHit) {
-            p.packed = true;
-            p.name = sig.name;
-            p.detail = sig.trDetail;
-            if (secHit && strHit) p.detail += " (bolum + dize kanitlari)";
-            else if (secHit)      p.detail += " (bolum kaniti)";
-            else if (strHit)      p.detail += " (dize kaniti)";
-            return;
+            int score = (secHit ? 3 : 0) + (impHit ? 2 : 0) + (strHit ? 1 : 0);
+            if (score > bestScore) {
+                bestScore = score;
+                best = &sig;
+                bestSec = secHit; bestStr = strHit; bestImp = impHit;
+            }
         }
+    }
+    if (best) {
+        p.packed = true;
+        p.name = best->name;
+        p.detail = best->trDetail;
+        if (bestSec && bestStr) p.detail += " (bolum + dize kanitlari)";
+        else if (bestSec)       p.detail += " (bolum kaniti)";
+        else if (bestImp)       p.detail += " (import kaniti)";
+        else if (bestStr)       p.detail += " (dize kaniti)";
+        return;
     }
 
     // genel suphe

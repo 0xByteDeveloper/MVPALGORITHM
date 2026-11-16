@@ -54,16 +54,18 @@ find_mingw64() { command -v x86_64-w64-mingw32-g++ || true; }
 find_mingw32() { command -v i686-w64-mingw32-g++ || true; }
 
 WINLIBS="-lcomctl32 -lcomdlg32 -lshell32 -lshlwapi -lgdi32 -ladvapi32 -luser32 -lkernel32"
-WINFLAGS="-municode -mwindows -static -s"
-CLIFLAGS="-municode -static -s"
+# KRITIK: stack 16MB (zig x86 default 1KB yapar -> Windows'ta sessiz olum!)
+STACKLINK="-Wl,--stack,16777216"
+WINFLAGS="-municode -mwindows -static -s $STACKLINK"
+CLIFLAGS="-municode -static -s $STACKLINK"
 
 build_with_zig() {
     local Z=$(find_zig)
     [ -z "$Z" ] && return 1
     echo "[zig] $Z"
     ZDEF="-DUNICODE -D_UNICODE -D_CRT_SECURE_NO_WARNINGS"
-    ZCLIFLAGS="-static -s"
-    ZGUIFLAGS="-static -s -municode -mwindows"
+    ZCLIFLAGS="-static -s $STACKLINK"
+    ZGUIFLAGS="-static -s -municode -mwindows $STACKLINK"
     echo "[zig x64] CLI  -> build/MVPALGORITHM_CLI_x64.exe"
     "$Z" c++ -target x86_64-windows-gnu $CXXFLAGS $ZDEF $SRC $ZCLIFLAGS -o build/MVPALGORITHM_CLI_x64.exe
     echo "[zig x64] GUI  -> build/MVPALGORITHM_GUI_x64.exe"
@@ -72,19 +74,7 @@ build_with_zig() {
     "$Z" c++ -target x86-windows-gnu $CXXFLAGS $ZDEF $SRC $ZCLIFLAGS -o build/MVPALGORITHM_CLI_x86.exe
     echo "[zig x86] GUI  -> build/MVPALGORITHM_GUI_x86.exe"
     "$Z" c++ -target x86-windows-gnu $CXXFLAGS $ZDEF $GUI $(echo $SRC | sed 's/src\/cli\/main.cpp//') $WINLIBS $ZGUIFLAGS -o build/MVPALGORITHM_GUI_x86.exe
-    # GUI exe'lerinde subsystem = WINDOWS (2) olarak isaretle (zig -mwindows atladiginda)
-    python3 - << 'PYFIX'
-import struct, glob
-for fn in glob.glob('build/MVPALGORITHM_GUI_*.exe'):
-    buf = bytearray(open(fn,'rb').read())
-    pe = struct.unpack('<I', buf[0x3c:0x40])[0]
-    opt = pe + 24
-    suboff = opt + 68
-    if buf[suboff] == 3:
-        buf[suboff:suboff+2] = struct.pack('<H', 2)
-        open(fn,'wb').write(bytes(buf))
-        print('  subsystem -> WINDOWS:', fn)
-PYFIX
+    fix_pe_headers
     return 0
 }
 
@@ -104,7 +94,41 @@ build_with_mingw() {
         "$C32" $CXXFLAGS $GUI $(echo $SRC | sed 's/src\/cli\/main.cpp//') $WINLIBS $WINFLAGS -o build/MVPALGORITHM_GUI_x86.exe
     fi
     [ -z "$C64" ] && [ -z "$C32" ] && return 1
+    fix_pe_headers
     return 0
+}
+
+# ============================================================================
+# fix_pe_headers: TUM exe'lerde stack reserve/commit ve subsystem zorunlu kilar.
+# NEDEN: zig x86 hedefinde SizeOfStackReserve=0x400 (1KB!) ve Commit=0 uretilir;
+# boyle bir exe Windows'ta CRT baslangicinda aninda coker -> HIC cikti vermez.
+# Linux'ta 8MB stack var, bu yuzden hata sadece Windows'ta gorunur.
+# ============================================================================
+fix_pe_headers() {
+    python3 - << 'PYFIX'
+import struct, glob, os
+STACK_RESERVE = 16*1024*1024   # 16 MB
+STACK_COMMIT  =   256*1024     # 256 KB
+for fn in sorted(glob.glob('build/MVPALGORITHM_*.exe')):
+    buf = bytearray(open(fn,'rb').read())
+    pe = struct.unpack('<I', buf[0x3c:0x40])[0]
+    opt = pe + 24
+    magic = struct.unpack('<H', buf[opt:opt+2])[0]
+    off = 60 if magic == 0x10b else 72          # SizeOfStackReserve ofseti (PE32 / PE32+)
+    res, com = struct.unpack('<II', buf[opt+off:opt+off+8])
+    changed = []
+    if res < STACK_RESERVE:
+        buf[opt+off:opt+off+4]   = struct.pack('<I', STACK_RESERVE); changed.append(f'stackReserve 0x{res:x}->0x{STACK_RESERVE:x}')
+    if com < STACK_COMMIT:
+        buf[opt+off+4:opt+off+8] = struct.pack('<I', STACK_COMMIT);  changed.append(f'stackCommit 0x{com:x}->0x{STACK_COMMIT:x}')
+    isgui = 'GUI' in os.path.basename(fn)
+    want = 2 if isgui else 3
+    sub = struct.unpack('<H', buf[opt+68:opt+70])[0]
+    if sub != want:
+        buf[opt+68:opt+70] = struct.pack('<H', want); changed.append(f'subsystem {sub}->{want}')
+    open(fn,'wb').write(bytes(buf))
+    print('  PE fix:', os.path.basename(fn), 'OK' if changed else '(zaten dogru)', '; '.join(changed))
+PYFIX
 }
 
 do_win() {

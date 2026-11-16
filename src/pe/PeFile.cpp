@@ -10,6 +10,9 @@
 #include <algorithm>
 #include <fstream>
 #include <sstream>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 namespace pedetect {
 
@@ -62,7 +65,35 @@ std::string asciiSubsystemName(uint16_t s) {
 }
 
 // ------------------------------------------------------------------ yukleme --
+// NOT: Windows'ta std::ifstream KULLANILMAZ. Zig/clang statik derlemesinde
+// libstdc++ iostream/locale mekanizmasi Wine/qemu ortamlarinda (ve bazi
+// sistemlerde) blok olabiliyor -> "program hicbir sey yazdirmiyor" belirtisi.
+// Win32 ReadFile en dogrudan yol: locale yok, mutex yok, codecvt yok.
 bool PeInfo::loadFromFile(const std::string& path) {
+#ifdef _WIN32
+    HANDLE h = CreateFileA(path.c_str(), GENERIC_READ,
+                           FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                           nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    LARGE_INTEGER li;
+    if (!GetFileSizeEx(h, &li) || li.QuadPart < 0 || li.QuadPart > (int64_t(1) << 40)) {
+        CloseHandle(h); return false; // 1TB cap
+    }
+    size_t sz = size_t(li.QuadPart);
+    bool ok = true;
+    try { buf_.resize(sz); } catch (...) { CloseHandle(h); return false; }
+    size_t total = 0;
+    while (ok && total < sz) {
+        DWORD chunk = (sz - total) > 0x40000000u ? 0x40000000u : DWORD(sz - total);
+        DWORD got = 0;
+        if (!ReadFile(h, buf_.data() + total, chunk, &got, nullptr) || got == 0) { ok = false; break; }
+        total += got;
+    }
+    CloseHandle(h);
+    if (!ok && sz > 0) return false;
+    fileSize = sz;
+    return true;
+#else
     std::ifstream f(path, std::ios::binary | std::ios::ate);
     if (!f) return false;
     std::streamoff sz = f.tellg();
@@ -72,6 +103,7 @@ bool PeInfo::loadFromFile(const std::string& path) {
     if (sz > 0) f.read(reinterpret_cast<char*>(buf_.data()), sz);
     fileSize = size_t(sz);
     return bool(f) || sz == 0;
+#endif
 }
 
 size_t PeInfo::rvaToOffset(uint64_t rva) const {

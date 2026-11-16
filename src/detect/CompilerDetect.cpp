@@ -972,13 +972,14 @@ static std::string timeToUtcStr(uint32_t stamp) {
 
 void packerDetectExt(const PeInfo& pe, const StringIndex& si, PackerInfo& p); // PackerDetect.cpp
 
+
+
 bool runAnalysis(const std::string& path, AnalysisResult& r) {
     r = AnalysisResult();
     r.filePath = path;
     // dosya adi
     size_t p = path.find_last_of("/\\");
     r.fileName = p == std::string::npos ? path : path.substr(p + 1);
-
     if (!r.pe.loadAndParse(path)) {
         r.error = "Dosya okunamadi ya da PE imzasi gecersiz: " + path;
         return false;
@@ -993,7 +994,6 @@ bool runAnalysis(const std::string& path, AnalysisResult& r) {
     r.sha1 = sha1Hex(d, n);
     r.sha256 = sha256Hex(d, n);
     r.crc32Val = crc32(d, n);
-
     // self-detection bayragi (detectPacker icin de)
     bool isSelf = false;
     {
@@ -1014,7 +1014,6 @@ bool runAnalysis(const std::string& path, AnalysisResult& r) {
     r.features = detectFeatures(r.pe, si, r.compiler, conv);
     r.packer = detectPacker(r.pe, si, isSelf);
     if (!isSelf) packerDetectExt(r.pe, si, r.packer);   // MVPALGORITHM: genisletilmis packer DB
-
     // bos family fallback (bilinmeyen toolchain)
     if (r.compiler.family.empty()) {
         r.compiler.family = "Bilinmiyor (C/C++ benzeri)";
@@ -1029,7 +1028,6 @@ bool runAnalysis(const std::string& path, AnalysisResult& r) {
     if (r.tls.tlsLayoutFamily.empty() || r.tls.tlsLayoutFamily == "Genel (belirgin imza yok)") {
         r.tls.tlsLayoutFamily = r.compiler.family;
     }
-
     (void)timeToUtcStr;
     return true;
 }

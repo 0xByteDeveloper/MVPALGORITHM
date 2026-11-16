@@ -253,6 +253,13 @@ public:
                 // Loader kurali: min(SizeOfRawData, VirtualSize) kadar kopyalanir.
                 copySz = (sh.Misc.VirtualSize && sh.Misc.VirtualSize < sh.SizeOfRawData)
                        ? sh.Misc.VirtualSize : sh.SizeOfRawData;
+                if ((u64)sh.VirtualAddress + copySz > imgSize) {
+                    // Korunan dosyalar bozuk VirtualAddress yazabilir (metin2 ornegi)
+                    u32 fit = (imgSize > sh.VirtualAddress) ? (imgSize - sh.VirtualAddress) : 0;
+                    Log(r, "      ! %s: VirtualAddress+copySz > SizeOfImage (0x%X), %u bayta kirpildi",
+                             si.name, (u32)((u64)sh.VirtualAddress + copySz), fit);
+                    copySz = fit;
+                }
                 if (sh.PointerToRawData >= file.size()) {
                     copySz = 0;
                     Log(r, "      ! %s: raw offset dosya siniri disinda, hicbir sey kopyalanmadi", si.name);
@@ -277,12 +284,22 @@ public:
             IMAGE_DATA_DIRECTORY& relocDir = is64
                 ? ((PIMAGE_NT_HEADERS64)ntMap)->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_BASERELOC]
                 : ((PIMAGE_NT_HEADERS32)ntMap)->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_BASERELOC];
-            if (relocDir.VirtualAddress && relocDir.Size) {
-                int patched = ApplyRelocations(base, imgSize, relocDir.VirtualAddress, relocDir.Size, r.delta, r);
-                Log(r, "      %d relocation kaydi duzeltildi", patched);
-                FlushInstructionCache(GetCurrentProcess(), base, imgSize);
+            // Korunan dosyalarda dizin RVA/size uydurma olabilir (metin2: RVA=0x2a838 size=0x40ccf0)
+            u32 rr = relocDir.VirtualAddress, rs = relocDir.Size;
+            if (rr >= imgSize) {
+                Log(r, "      ! Relocation RVA 0x%X goruntu disinda, relocation atlandi", rr);
             } else {
-                Log(r, "      ! Relocation tablosu yok ama base kaydi! ASLR'siz derlenen dosyada cagrilarda bozulma olabilir.");
+                if ((u64)rr + rs > imgSize) {
+                    Log(r, "      ! Relocation boyutu kirpildi: 0x%X -> 0x%X", rs, (u32)(imgSize - rr));
+                    rs = imgSize - rr;
+                }
+                if (rr && rs) {
+                    int patched = ApplyRelocations(base, imgSize, rr, rs, r.delta, r);
+                    Log(r, "      %d relocation kaydi duzeltildi", patched);
+                    FlushInstructionCache(GetCurrentProcess(), base, imgSize);
+                } else {
+                    Log(r, "      ! Relocation tablosu yok ama base kaydi! ASLR'siz derlenen dosyada cagrilarda bozulma olabilir.");
+                }
             }
         } else if (r.wasRelocated) {
             Log(r, "[5/8] Base kaydi ama relocation secenekte kapali -> atlandi");
@@ -321,29 +338,39 @@ public:
         IMAGE_DATA_DIRECTORY& tlsDir = is64
             ? ((PIMAGE_NT_HEADERS64)ntMap)->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_TLS]
             : ((PIMAGE_NT_HEADERS32)ntMap)->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_TLS];
-        if (tlsDir.VirtualAddress) {
+        // Korunan dosyalar dizin alanini bosaltir (metin2: TLS RVA=0x18 size=0x40cc30)
+        u32 tlsStructSz = is64 ? 40 : 36;
+        if (tlsDir.VirtualAddress && tlsDir.VirtualAddress < imgSize
+            && (u64)tlsDir.VirtualAddress + tlsStructSz <= imgSize) {
             r.hasTLS = true;
             u64 tlsRangeBeg = (u64)(uintptr_t)base, tlsRangeEnd = tlsRangeBeg + imgSize;
             if (is64) {
                 auto tls = (PIMAGE_TLS_DIRECTORY64)(base + tlsDir.VirtualAddress);
                 r.tlsCallbacksVA = tls->AddressOfCallBacks;
-                if (r.tlsCallbacksVA >= tlsRangeBeg && r.tlsCallbacksVA + 8 < tlsRangeEnd) {
-                    u64* cb = (u64*)(uintptr_t)r.tlsCallbacksVA;
-                    while (*cb) { r.tlsCallbackCount++; cb++; }
-                } else r.tlsCallbacksVA = 0;
             } else {
                 auto tls = (PIMAGE_TLS_DIRECTORY32)(base + tlsDir.VirtualAddress);
                 r.tlsCallbacksVA = tls->AddressOfCallBacks;
-                if (r.tlsCallbacksVA >= tlsRangeBeg && r.tlsCallbacksVA + 4 < tlsRangeEnd) {
-                    u32* cb = (u32*)(uintptr_t)r.tlsCallbacksVA;
-                    while (*cb) { r.tlsCallbackCount++; cb++; }
-                } else r.tlsCallbacksVA = 0;
             }
+            if (r.tlsCallbacksVA >= tlsRangeBeg && r.tlsCallbacksVA + 8 < tlsRangeEnd) {
+                // Dizi goruntu icinde: NULL'e kadar tara (ust sinir 4096, sonsuz dongu korumasi)
+                if (is64) {
+                    u64* cb = (u64*)(uintptr_t)r.tlsCallbacksVA;
+                    while (*cb && r.tlsCallbackCount < 4096
+                           && (u64)(uintptr_t)cb + 8 < tlsRangeEnd) { r.tlsCallbackCount++; cb++; }
+                } else {
+                    u32* cb = (u32*)(uintptr_t)r.tlsCallbacksVA;
+                    while (*cb && r.tlsCallbackCount < 4096
+                           && (u64)(uintptr_t)cb + 4 < tlsRangeEnd) { r.tlsCallbackCount++; cb++; }
+                }
+            } else r.tlsCallbacksVA = 0;
             if (r.tlsCallbacksVA)
                 Log(r, "      TLS dizini VAR: %d callback (VA 0x%llX) - CALISTIRILMADI (sadece map)",
                          r.tlsCallbackCount, (unsigned long long)r.tlsCallbacksVA);
             else
                 Log(r, "      TLS dizini VAR ama callback dizisi erisilemez - atlandi");
+        } else if (tlsDir.VirtualAddress) {
+            Log(r, "      ! TLS dizin RVA 0x%X goruntu icinde gecersiz (korunan/bozuk dosya) - atlandi",
+                     tlsDir.VirtualAddress);
         }
 
         // ---- [8/8] SECTION KORUMALARI -----------------------------------------
@@ -477,11 +504,41 @@ private:
     }
 
     // ---- IMPORT COZUMU (LdrpSnapIAT emulasyonu) ----------------------------
+    // Korunan dosyalarda import dizini uydurma/garbage olabilir (metin2 ornegi:
+    // IMPORT RVA=0x190, Name RVA'lari goruntu disinda). Her adim sinir denetimli.
+    static bool SafeReadCStr(u8* base, u64 imgEnd, u64 va, char* out, u32 cap) {
+        if (va >= imgEnd) return false;
+        u32 n = 0;
+        for (u64 p = va; p < imgEnd && n + 1 < cap; p++, n++) {
+            char c = *(char*)(uintptr_t)p;
+            if (c == 0) { out[n] = 0; return n > 0; }
+            out[n] = (c >= 0x20 && (u8)c < 0x7F) ? c : '_';
+        }
+        out[n] = 0;
+        return n > 0; // sonlandirici bulunamadi ama okunabilir metin var
+    }
+
     void ResolveImports(u8* base, bool is64, u32 importRva, u32 imgSizeEnd, MapResult& r) {
+        u64 imgEnd = (u64)(uintptr_t)base + imgSizeEnd;
         auto desc = (PIMAGE_IMPORT_DESCRIPTOR)(base + importRva);
         int dllIdx = 0;
-        for (; desc->Name != 0; desc++, dllIdx++) {
-            const char* dllName = (const char*)(base + desc->Name);
+        u32 maxDesc = (imgSizeEnd > importRva) ? (imgSizeEnd - importRva) / sizeof(IMAGE_IMPORT_DESCRIPTOR) : 0;
+        if (maxDesc > 1024) maxDesc = 1024;
+        for (; dllIdx < (int)maxDesc; desc++, dllIdx++) {
+            u64 descEnd = (u64)(uintptr_t)desc + sizeof(IMAGE_IMPORT_DESCRIPTOR);
+            if (descEnd > imgEnd) { Log(r, "      ! Import deskriptoru goruntu sinirlarini asti, durdu"); break; }
+            if (desc->Name == 0 && desc->FirstThunk == 0) break; // sonlandirici
+            if (desc->Name >= imgSizeEnd) {
+                Log(r, "      ! Import deskriptoru %d: Name RVA 0x%X goruntu disinda (korunan/bozuk dosya), durdu",
+                         dllIdx, desc->Name);
+                break;
+            }
+            char dllNameBuf[260];
+            if (!SafeReadCStr(base, imgEnd, (u64)(uintptr_t)base + desc->Name, dllNameBuf, 260)) {
+                Log(r, "      ! Import deskriptoru %d: DLL adi okunamadi, durdu", dllIdx);
+                break;
+            }
+            const char* dllName = dllNameBuf;
             ImportDllInfo info;
             info.dllName = dllName;
 
@@ -524,11 +581,14 @@ private:
                     fn = GetProcAddress(hMod, MAKEINTRESOURCEA((WORD)ord));
                     info.byOrdinalOnly = true;
                 } else {
-                    // IMAGE_IMPORT_BY_NAME: 2 bayt Hint + isim
+                    // IMAGE_IMPORT_BY_NAME: 2 bayt Hint + isim (sinirli okuma)
                     u64 ibnVA = (u64)(uintptr_t)base + (u32)thunkVal;
-                    if (ibnVA + 2 >= (u64)(uintptr_t)base + imgSizeEnd) { failed++; break; }
-                    fname = (const char*)(uintptr_t)(ibnVA + 2);
-                    fn = GetProcAddress(hMod, (LPCSTR)(uintptr_t)(ibnVA + 2));
+                    if (ibnVA + 2 >= imgEnd) { failed++; break; }
+                    char nameBuf[256];
+                    if (SafeReadCStr(base, imgEnd, ibnVA + 2, nameBuf, 256)) {
+                        fname = nameBuf;
+                        fn = GetProcAddress(hMod, nameBuf);
+                    } else { failed++; break; }
                 }
 
                 if (fn) {

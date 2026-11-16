@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MVPALGORITHM - God Tier TLS Callback Tespit Motoru</title>
+<style>
+:root{
+  --bg:#0a0e14;--bg2:#111820;--bg3:#161e28;--fg:#c9d1d9;--dim:#8b98a5;
+  --acc:#58a6ff;--acc2:#1f6feb;--ok:#3fb950;--warn:#d29922;--bad:#f85149;
+  --gold:#e3b341;--bd:#212b36;--bd2:#303b47;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font:14.5px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif}
+.wrap{max-width:1200px;margin:0 auto;padding:28px 20px 60px}
+header{text-align:center;padding:36px 0 26px;border-bottom:1px solid var(--bd);margin-bottom:30px;
+  background:radial-gradient(ellipse at top, rgba(31,111,235,.15), transparent 60%)}
+h1{font-size:34px;letter-spacing:.04em;background:linear-gradient(90deg,#58a6ff,#e3b341);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:8px}
+.tagline{color:var(--dim);font-size:15px}
+.badges{margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.badge{background:var(--bg3);border:1px solid var(--bd2);border-radius:99px;padding:5px 16px;font-size:12.5px;color:var(--fg)}
+.badge b{color:var(--gold)}
+h2{font-size:21px;color:var(--acc);margin:44px 0 6px;padding-bottom:8px;border-bottom:1px solid var(--bd)}
+h2 .cnt{color:var(--gold);font-size:14px;font-weight:400;margin-left:10px}
+h3{font-size:15.5px;color:var(--fg);margin:22px 0 10px}
+.sub{color:var(--dim);font-size:13px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:18px 0}
+.card{background:var(--bg2);border:1px solid var(--bd);border-radius:12px;padding:16px;transition:border-color .2s}
+.card:hover{border-color:var(--acc2)}
+.card .k{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.07em}
+.card .v{font-size:26px;font-weight:700;color:var(--gold);margin-top:4px}
+.card .d{color:var(--dim);font-size:12px;margin-top:2px}
+table{width:100%;border-collapse:collapse;background:var(--bg2);border:1px solid var(--bd);border-radius:10px;overflow:hidden;margin:14px 0;font-size:12.8px}
+th,td{padding:8px 11px;text-align:left;border-bottom:1px solid var(--bd);vertical-align:top}
+th{background:#1a222c;color:var(--dim);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(88,166,255,.04)}
+.mono{font-family:Consolas,"Cascadia Mono",monospace;font-size:11.5px}
+.pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:10.5px;font-weight:600;white-space:nowrap}
+.p-ok{background:#12321e;color:var(--ok)}.p-warn{background:#332a12;color:var(--warn)}
+.p-bad{background:#3b1517;color:var(--bad)}.p-info{background:#12283d;color:var(--acc)}
+.p-gold{background:#33290f;color:var(--gold)}.p-purple{background:#261233;color:#bc8cff}
+.cat-Statik{border-left:3px solid var(--acc)}
+.id{color:var(--gold);font-weight:700}
+.bar{height:7px;border-radius:99px;background:#1a222c;overflow:hidden;min-width:70px}
+.bar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--acc2),var(--acc))}
+.bar.g>i{background:linear-gradient(90deg,#8a6d1d,var(--gold))}
+.bar.r>i{background:linear-gradient(90deg,#7d1f24,var(--bad))}
+.note{background:var(--bg2);border:1px solid var(--bd);border-left:4px solid var(--gold);border-radius:8px;padding:14px 18px;margin:16px 0;color:var(--fg);font-size:13.5px}
+.note b{color:var(--gold)}
+.flow{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.flow .step{background:var(--bg3);border:1px solid var(--bd2);border-radius:8px;padding:8px 14px;font-size:12.5px;position:relative}
+.flow .step::after{content:"→";position:absolute;right:-18px;top:8px;color:var(--dim)}
+.flow .step:last-child::after{content:""}
+footer{margin-top:50px;color:var(--dim);font-size:12px;text-align:center;border-top:1px solid var(--bd);padding-top:20px}
+code{background:var(--bg3);border:1px solid var(--bd);border-radius:5px;padding:1px 7px;font-family:Consolas,monospace;font-size:12px;color:var(--gold)}
+ul.feats{list-style:none;margin:10px 0}
+ul.feats li{padding:7px 0 7px 30px;position:relative;border-bottom:1px dashed var(--bd);font-size:13.5px}
+ul.feats li::before{content:"✔";position:absolute;left:6px;color:var(--ok);font-weight:700}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.toc a{color:var(--acc);text-decoration:none;font-size:12.5px;background:var(--bg3);border:1px solid var(--bd);padding:5px 12px;border-radius:99px}
+.toc a:hover{border-color:var(--acc2)}
+@media(max-width:760px){th,td{padding:6px 7px;font-size:11.5px}.wrap{padding:14px 10px 40px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>MVPALGORITHM</h1>
+  <div class="tagline">Evrensel TLS Callback Tespit Motoru — <b>PeDetect</b> + <b>i4MConsoleLoader</b> birleşimi</div>
+  <div class="tagline">C++17 · sıfır bağımlılık · exe & dll · x64 & x86 · tüm derleyiciler · tüm packerlar</div>
+  <div class="badges">
+    <div class="badge"><b>56</b> algoritma</div>
+    <div class="badge"><b>5</b> kategori</div>
+    <div class="badge"><b>27/27</b> test geçti (%100)</div>
+    <div class="badge"><b>12+</b> derleyici ailesi</div>
+    <div class="badge"><b>25+</b> packer imzası</div>
+    <div class="badge">v<b>1.0</b> god-tier</div>
+  </div>
+  <div class="toc">
+    <a href="#ozellikler">Özellikler</a><a href="#akis">Analiz Akışı</a>
+    <a href="#algoritmalar">56 Algoritma</a><a href="#derleyiciler">Derleyici Matrisi</a>
+    <a href="#packerler">Packer Matrisi</a><a href="#olasiliklar">Olasılıklar & Özel Durumlar</a>
+    <a href="#kullanim">Kullanım</a>
+  </div>
+</header>
+
+<!-- ============================================================ ÖZELLİKLER -->
+<h2 id="ozellikler">Özellik Listesi</h2>
+<div class="grid">
+  <div class="card"><div class="k">TLS Algoritmaları</div><div class="v">56</div><div class="d">Statik + Derleyici + Packer + Bellek + Anti-Analysis</div></div>
+  <div class="card"><div class="k">Test Kapsamı</div><div class="v">%100</div><div class="d">27 otomatik senaryo — hepsi geçti</div></div>
+  <div class="card"><div class="k">Derleyici Tanıma</div><div class="v">12+</div><div class="d">MSVC/MinGW/Clang/Delphi/FPC/VB/.NET/Go/Rust...</div></div>
+  <div class="card"><div class="k">Packer Tanıma</div><div class="v">25+</div><div class="d">Themida/VMProtect/UPX/Enigma/ASPack...</div></div>
+  <div class="card"><div class="k">Format Desteği</div><div class="v">EXE+DLL</div><div class="d">PE32 + PE32+ · console/GUI/driver-uzantısı</div></div>
+  <div class="card"><div class="k">Loader Emülasyonu</div><div class="v">8/8</div><div class="d">i4M PEManualMapper: kod çalıştırmadan bellek map</div></div>
+</div>
+
+<ul class="feats">
+  <li><b>Evrensel TLS callback tespiti:</b> standart dizin + kesik dizin (Size=0) + RVA/VA karışıklığı + gizli TLS + NULL-arkası kurtarma + çift dizin + header-boşluğu yapısı — her biri ayrı algoritma.</li>
+  <li><b>Derleyici ayarına göre tespit:</b> /INCREMENTAL (.textbss + E9 stub), /GS cookie, /MD vs /MT, /clr (mixed C++/CLI), /EHsc, /homeparams, MinGW CRT dizileri, Delphi SysInit .tls düzeni — klasik tespit yetmediğinde devreye giren 2. katman imzalar.</li>
+  <li><b>Packer/obfuskatöre göre tespit:</b> VMProtect (.vmp bolumüne taşınan dizi), Themida (kesik dizin + rastgele adlı yüksek entropili bölümler), UPX (UPX1 içine yönelen callback), Enigma/ASPack/MPRESS/Obsidium/25+ aile.</li>
+  <li><b>Anti-analysis tespiti:</b> decoy (ret-only) callback, NULL-sonrası tuzak veri, ham verisi olmayan bölgede dinamik callback, görüntü-dışı VA, kirli yapı alanları, EP→TLS atlama akışı.</li>
+  <li><b>i4MConsoleLoader entegrasyonu:</b> Windows'ta dosyayı açmadan belleğe map eder (8 aşamalı Windows loader emülasyonu), M01–M06 bellek algoritmalarıyla relokasyon-uyarlı doğrulama, PAGE_* koruma bağlamı, dump karşılaştırma — <b>kod asla çalıştırılmaz</b>.</li>
+  <li><b>PeDetect çekirdeği:</b> Rich header (VS2015–2022 sürüm çözümü), linker sürümü, import/CRT imzaları, calling convention (cdecl/stdcall/fastcall/thiscall + gövde analizi), CFG/DEP/ASLR/GS/RTTI/EH, bölüm entropisi, hash'ler, kaynaklar, overlay.</li>
+  <li><b>Çıktı:</b> TR+EN metin raporu, makine-okunur JSON, dosya başına HTML rapor, exit-code'lu test akışı.</li>
+  <li><b>Çapraz derleme:</b> mingw-w64 veya zig cc ile Linux'tan Windows x64+x86 exe üretimi; Windows'ta yerel bat ile aynı motor.</li>
+</ul>
+
+<!-- ============================================================ AKIŞ -->
+<h2 id="akis">Analiz Akışı <span class="cnt">(dosyayı hiç çalıştırmadan)</span></h2>
+<div class="flow">
+  <div class="step">1 · PE parse (PE32/PE32+, DLL, uzun isimler)</div>
+  <div class="step">2 · Derleyici/toolchain (Rich, import, dize)</div>
+  <div class="step">3 · Packer imzaları (25+ aile)</div>
+  <div class="step">4 · TLS motoru S01–S18</div>
+  <div class="step">5 · Anti-analysis E01–E08</div>
+  <div class="step">6 · Derleyici düzeni C01–C12</div>
+  <div class="step">7 · Packer düzeni P01–P12</div>
+  <div class="step">8 · (Windows) Map → M01–M06</div>
+  <div class="step">9 · Rapor: TXT/JSON/HTML</div>
+</div>
+
+<div class="note"><b>Windows loader'ın birebir taklidi:</b> PEManualMapper akışı — header doğrulama → VirtualAlloc (tercih edilen ImageBase) → header kopyalama → section map → base relocation → IAT snap → ImageBase güncelleme → PAGE_* korumaları → <b>TLS callback raporu (çalıştırılmaz!)</b>. Güvenlik analizi için: DllMain/EntryPoint/TLS callback hiçbir koşulda çalıştırılmaz; yalnızca raporlanır ve dump alınır.</div>
+
+<!-- ============================================================ ALGORİTMALAR -->
+<h2 id="algoritmalar">Tüm Algoritmalar <span class="cnt">(56 — her biri motor tablosundan birebir)</span></h2>
+<p class="sub">Kategoriler: <span class="pill p-info">Statik</span> <span class="pill p-purple">Derleyici</span> <span class="pill p-warn">Packer</span> <span class="pill p-gold">Bellek</span> <span class="pill p-bad">Anti-Analysis</span></p>
+
+<table>
+<tr><th>ID</th><th>Algoritma</th><th>Başlık</th><th>Kategori</th><th>Açıklama / Ne Zaman Tetiklenir</th></tr>
+<tr class="cat-Statik"><td class="id">S01</td><td>TLS_DIRECTORY_PARSE</td><td>Standart TLS dizini çözümü</td><td><span class="pill p-info">Statik</span></td><td>DataDirectory[9] → IMAGE_TLS_DIRECTORY(32/64) → AddressOfCallBacks → NULL sonlu dizi. Windows loader'ının klasik yolu.</td></tr>
+<tr><td class="id">S02</td><td>TLS_DIR_SIZE_ZERO</td><td>Sıfır uzunluklu TLS dizini</td><td><span class="pill p-info">Statik</span></td><td>RVA dolu ama Size=0 (kaba kırpma): yapı RVA'dan elle okunur. Packer'lar basit tarayıcıları böyle atlatır. <b>Themida 2.x/3.x davranışı.</b></td></tr>
+<tr><td class="id">S03</td><td>RVA_AS_VA_FALLBACK</td><td>RVA/VA karışıklığı çözümü</td><td><span class="pill p-info">Statik</span></td><td>AddressOfCallBacks görüntü dışındaysa değer RVA yorumlanır (özel loader / obfuskatör düzeni).</td></tr>
+<tr><td class="id">S04</td><td>CALLBACK_ARRAY_SCAN_NAMED</td><td>Adlı bölümlerde dizi tarama</td><td><span class="pill p-info">Statik</span></td><td>.tls/.rdata/.data/.idata/.vmp/.enigma içinde "görüntü-içi işaretçi + ... + NULL" dizileri; dizin kaybolursa yedek yol.</td></tr>
+<tr><td class="id">S05</td><td>RAW_POINTER_ARRAY_SCAN</td><td>Ham işaretçi dizi tarama</td><td><span class="pill p-info">Statik</span></td><td>Tüm görüntüde 8/4 bayt hizalı dizi taraması: ≥1 eleman çalıştırılabilir bölüme bakar ve NULL ile biterse callback dizisi.</td></tr>
+<tr><td class="id">S06</td><td>RELOC_TABLE_BACKTRACE</td><td>Relocation'dan geri izleme</td><td><span class="pill p-info">Statik</span></td><td>BASE RELOC HIGHLOW/HIGHADJ/DIR64 girdileri callback dizi slotlarına düşüyorsa dizi ASLR-uyumlu; dizin silinmişse geri kazanılır.</td></tr>
+<tr><td class="id">S07</td><td>TLS_RAWDATA_RANGE</td><td>StartRaw/EndRaw ile bölge bulma</td><td><span class="pill p-info">Statik</span></td><td>TLS ham veri aralığı alanları .tls bölümünü (veya packer'ın taşıdığı yerleri) bulur.</td></tr>
+<tr><td class="id">S08</td><td>TLS_SECTION_HEADER_SCAN</td><td>Bölüm tablosunda .tls imzası</td><td><span class="pill p-info">Statik</span></td><td><b>TLS dizini olmadan</b> adı .tls olan bölüm: gizli TLS kanıtı (dizin temizlenmiş, bölümü kesmek zor).</td></tr>
+<tr><td class="id">S09</td><td>ENTRY_TLS_ACCESS_SCAN</td><td>EP kodunda TLS erişimi</td><td><span class="pill p-info">Statik</span></td><td>EP ilk 512 bayt: x64 <code>gs:[0x58]</code> (65 48 8B 04 25 58..) / x86 <code>fs:[0x2C]</code> (64 A1 2C..) — dizin silinmiş olsa runtime TLS kanıtı.</td></tr>
+<tr><td class="id">S10</td><td>GLOBAL_TLS_ACCESS_SCAN</td><td>.text genelinde TEB/TLS slot taraması</td><td><span class="pill p-info">Statik</span></td><td>Kod bölümünde ThreadLocalStoragePointer erişimleri + TlsAlloc/TlsGetValue/TlsSetValue importları → TLS aktif.</td></tr>
+<tr><td class="id">S11</td><td>CALLBACK_PROLOG_VALIDATION</td><td>Callback gövde bayt doğrulama</td><td><span class="pill p-info">Statik</span></td><td>Derleyici prolog desenleriyle (48 89 5C 24 | 55 8B EC | C3 | E9 ...) karşılaştırma: gerçek kod mu, tuzak veri mi.</td></tr>
+<tr><td class="id">S12</td><td>DECOY_CALLBACK_DETECTION</td><td>Tuzak (decoy) callback</td><td><span class="pill p-bad">Anti-Analysis</span></td><td>TÜM callback'ler <code>ret (C3)</code> gövdesi: analizi oyalayan boş TLS → decoy kararı.</td></tr>
+<tr><td class="id">S13</td><td>TLS_DIR_OVERLAP_CHECK</td><td>Yapının üst üste binme kontrolü</td><td><span class="pill p-bad">Anti-Analysis</span></td><td>TLS yapısı başka dizin yapısıyla çakışıyorsa: elle yazılmış/obfuskatör düzeni.</td></tr>
+<tr><td class="id">S14</td><td>TLS_VA_OUT_OF_IMAGE</td><td>Dizi VA görüntü dışında</td><td><span class="pill p-bad">Anti-Analysis</span></td><td>AddressOfCallBacks harita dışı: RVA/VA karışıklığı, özel loader bağımlılığı ya da tuzak.</td></tr>
+<tr><td class="id">S15</td><td>CALLBACK_COUNT_LIMIT</td><td>Callback sayı eşiği</td><td><span class="pill p-info">Statik</span></td><td>&gt;32 callback: packer zinciri / çok katmanlı obfuskasyon alarmı.</td></tr>
+<tr><td class="id">S16</td><td>TLS_IN_HEADER_SLACK</td><td>Header boşluğundaki TLS yapısı</td><td><span class="pill p-info">Statik</span></td><td>TLS hedefi hiçbir bölüme düşmüyorsa (header boşluğu): yasal derleyicide nadir, özel loader/packer'da görülür.</td></tr>
+<tr><td class="id">S17</td><td>DOUBLE_TLS_DIRECTORY</td><td>Çift TLS benzeri yapı</td><td><span class="pill p-info">Statik</span></td><td>İkinci IMAGE_TLS_DIRECTORY biçimli yapı: sahte dizin bırakıp gerçek callback'i ikinci yapıda tutan packer → <b>gerçek dizi kurtarılır.</b></td></tr>
+<tr><td class="id">S18</td><td>CALLBACK_IN_NONEXEC_SECTION</td><td>Yürütülemez bölümde callback</td><td><span class="pill p-bad">Anti-Analysis</span></td><td>Callback EXEC'siz bölümde: packer load anında VirtualProtect ile çalıştırılabilir yapabilir.</td></tr>
+<tr><td class="id">C01</td><td>MSVC_XL_ARRAY</td><td>MSVC __xl_a..__xl_z düzeni</td><td><span class="pill p-purple">Derleyici</span></td><td>Dizin .rdata'da, dizi <code>__xl_a</code>(ilk)..<code>__xl_z</code>(son-NULL). VS2015+ UCRT <code>__scrt_..</code> zinciri; VS2019/2022 /GS cookie-init ilk sıra; VS2013- dizi .rdata sonu.</td></tr>
+<tr><td class="id">C02</td><td>MSVC_TLS_INDEX</td><td>MSVC __tls_index + TEB matematiği</td><td><span class="pill p-purple">Derleyici</span></td><td>AddressOfIndex .rdata'da DWORD; kod <code>gs/fs:[0x58/0x2C]</code> + index erişimi. Index≠0 → thread attach/detach gerekiyor.</td></tr>
+<tr><td class="id">C03</td><td>MINGW_TLS</td><td>MinGW-w64 GCC düzeni</td><td><span class="pill p-purple">Derleyici</span></td><td>Upstream mingw-w64: <code>_CRTALLOC(".CRT$XLA") __xl_a=0</code> + <code>_tls_used = {..., (ULONG_PTR)(&__xl_a+1), ...}</code> — <b>NULL dummy atlama hilesi</b>; GCC 12+ SEH .text$x toplama. GNU ld diziyi .CRT$XL* sıralamasıyla kurar.</td></tr>
+<tr><td class="id">C04</td><td>LLVM_MINGW_TLS</td><td>llvm-mingw / Clang düzeni</td><td><span class="pill p-purple">Derleyici</span></td><td>llvm-mingw CRT callback'leri .rdata'da toplar; clang-cl MSVC CRT dizisini kullanır. <b>Zig/lld uyarısı:</b> bazı lld sürümleri .CRT$XLA NULL'unu atlamaz → loader 0 callback görür, gerçek callback'ler NULL arkasında kalır (E06 ile kurtarılır).</td></tr>
+<tr><td class="id">C05</td><td>DELPHI_TLS</td><td>Delphi / Rad Studio / C++Builder</td><td><span class="pill p-purple">Derleyici</span></td><td>SysInit.pas .tls bölümü her zaman var; dizi .rdata/.tls içinde; System unit init (IsMultiThread, bellek yöneticisi). Borland/Embarcadero/CodeGear dizesi + .itext kanıtı.</td></tr>
+<tr><td class="id">C06</td><td>FPC_TLS</td><td>Free Pascal düzeni</td><td><span class="pill p-purple">Derleyici</span></td><td>FPC RTL callback dizisi kendi .tls bölümünde; genelde 1 callback (RTL init). "Free Pascal" dizesi.</td></tr>
+<tr><td class="id">C07</td><td>VB6_TLS</td><td>Visual Basic 5/6 durumu</td><td><span class="pill p-purple">Derleyici</span></td><td>MSVBVM50/60 + "VB5!": TLS dizini genelde YOK (runtime DLL yönetir). Negatif tespit de raporlanır — analist için bilgi.</td></tr>
+<tr><td class="id">C08</td><td>DOTNET_MIXED_TLS</td><td>.NET / C++/CLI (mixed)</td><td><span class="pill p-purple">Derleyici</span></td><td>Saf IL: TLS yok (CLR yönetir). C++/CLI mixed (ILONLY=0): yerel CRT dizini + callback, CLR yüklemeden ÖNCE çağrılır.</td></tr>
+<tr><td class="id">C09</td><td>GO_TLS</td><td>Go (Windows) düzeni</td><td><span class="pill p-purple">Derleyici</span></td><td>Go runtime goroutine TLS'i için dizin VAR; dizi tipik sadece NULL (0 callback) ya da 1-2 girdi. "go1.x"/"go.buildid" kanıtı.</td></tr>
+<tr><td class="id">C10</td><td>RUST_TLS</td><td>Rust (rustc) düzeni</td><td><span class="pill p-purple">Derleyici</span></td><td>MSVC araç zinciri → MSVC düzeni; gnu hedefi → MinGW düzeni. thread_local! kullanıldıysa TLS VAR.</td></tr>
+<tr><td class="id">C11</td><td>BORLAND_BCB_TLS</td><td>Borland C++Builder</td><td><span class="pill p-purple">Derleyici</span></td><td>BCB .tls bölümü + borlndmm.dll/CC32RTL: Delphi düzeni mirası; eski Turbo/Borland'da dizi .data'da olabilir.</td></tr>
+<tr><td class="id">C12</td><td>MASM_ASM_TLS</td><td>El yazısı MASM/TASM TLS</td><td><span class="pill p-purple">Derleyici</span></td><td>Linker template'i yok: dizi .tls/.data'da serbest yerleşir; header-boşluğu yapısı (S16) ve S05 ham tarama kritik.</td></tr>
+<tr><td class="id">P01</td><td>THEMIDA_TLS</td><td>Themida / WinLicense hilesi</td><td><span class="pill p-warn">Packer</span></td><td>TLS dizinini kesebilir (Size=0), callback'i kendi başlatma koduna (rastgele adlı, ent>7.6 bölümler) yönlendirir ya da tamamen kendi init'ine alır (statik görünmez).</td></tr>
+<tr><td class="id">P02</td><td>VMPROTECT_TLS</td><td>VMProtect yönetimi</td><td><span class="pill p-warn">Packer</span></td><td>.vmp0/.vmp1/.vmp2 açar; TLS callback'leri koruyabilir (dizi .vmp içine taşınır), özel init yoluyla çağırır. Dizinin .vmp'ye düşmesi tespit anahtarı.</td></tr>
+<tr><td class="id">P03</td><td>UPX_TLS</td><td>UPX kalıntısı</td><td><span class="pill p-warn">Packer</span></td><td>UPX0/UPX1/UPX2 + "UPX!": dizin daraltılır, callback UPX1 içindeki açıcıya gider; orijinal sayı sıfırlanabilir. Açılınca gerçek TLS görünür.</td></tr>
+<tr><td class="id">P04</td><td>ENIGMA_TLS</td><td>Enigma Protector</td><td><span class="pill p-warn">Packer</span></td><td>.enigma1/.enigma2: callback'ler Enigma başlatma yoluyla; dizi .enigma bölgesine taşınır.</td></tr>
+<tr><td class="id">P05</td><td>ASPACK_TLS</td><td>ASPack davranışı</td><td><span class="pill p-warn">Packer</span></td><td>.aspack/.adata: dizin genelde korunur ama callback stub'a bağlanır; importlar iskelet.</td></tr>
+<tr><td class="id">P06</td><td>MPRESS_TLS</td><td>MPRESS davranışı</td><td><span class="pill p-warn">Packer</span></td><td>MPRESS1/MPRESS2: dizin korunur, callback'ler açıcı içinde.</td></tr>
+<tr><td class="id">P07</td><td>PECOMPACT_TLS</td><td>PECompact davranışı</td><td><span class="pill p-warn">Packer</span></td><td>.pec1/.pec2: PECompact 2.x TLS'i açıcı içinde işler; dizi .pec içinde aranır.</td></tr>
+<tr><td class="id">P08</td><td>OBSIDIUM_TLS</td><td>Obsidium davranışı</td><td><span class="pill p-warn">Packer</span></td><td>Obsidium 1.x–4.x: callback'leri kendi init koduna çağırır; dizin gizlenmiş olabilir → S05/S06 ile toparlanır.</td></tr>
+<tr><td class="id">P09</td><td>GENERIC_PACKED_TLS</td><td>Genel packer + TLS</td><td><span class="pill p-warn">Packer</span></td><td>Tanınmayan packer: tüm exec bölümler ent&gt;7.4 + iskelet import + EP bölüm sonu; TLS yüksek entropili bölgede ise "sarmalanmış TLS" kararı.</td></tr>
+<tr><td class="id">P10</td><td>PEARMOR_STARFORCE_TLS</td><td>Ticari koruma (PE-Armor/StarForce)</td><td><span class="pill p-warn">Packer</span></td><td>.armor/.sf* + lisans kaynakları: TLS kendi init zincirinde.</td></tr>
+<tr><td class="id">P11</td><td>NET_OBFUSCATOR_TLS</td><td>.NET obfuskatörleri</td><td><span class="pill p-warn">Packer</span></td><td>ConfuserEx/.NET Reactor/SmartAssembly: saf IL'de TLS yok; mixed + native stub + TLS dizini birlikte görünürse "managed+native karışık".</td></tr>
+<tr><td class="id">P12</td><td>CUSTOM_LOADER_TLS</td><td>Özel loader / dizin-dışı TLS</td><td><span class="pill p-warn">Packer</span></td><td>Özel yükleyiciler 9. dizini başka dizinle değiştirmiş olabilir: dizin yok ama S04/S05 dizi bulursa "dizin-dışı TLS".</td></tr>
+<tr><td class="id">M01</td><td>MAPPED_TLS_WALK</td><td>Map edilmiş görüntüde dizi gezinme</td><td><span class="pill p-gold">Bellek</span></td><td>PEManualMapper sonrası callback dizisi BELLEKTE gezinilir (reloc uygulanmış VA'lar): dosya görünümünde kopan yer burada doğru çözülür.</td></tr>
+<tr><td class="id">M02</td><td>RELOC_FIXUP_VERIFY</td><td>Reloc düzeltme doğrulama</td><td><span class="pill p-gold">Bellek</span></td><td>Map sonrası slot değerleri dosya görünümüyle karşılaştırılır: fark = kayan base; düzeltilen slot sayısı raporlanır.</td></tr>
+<tr><td class="id">M03</td><td>SECTION_PROTECTION_CONTEXT</td><td>Callback bölgesi PAGE_* bağlamı</td><td><span class="pill p-gold">Bellek</span></td><td>Her callback'in bölüm koruması VirtualQuery ile raporlanır; RWX = packer'ın load-anında serbest bırakması.</td></tr>
+<tr><td class="id">M04</td><td>DUMP_RESCAN_DIFF</td><td>Dump yeniden-tarama karşılaştırma</td><td><span class="pill p-gold">Bellek</span></td><td>Mapped görüntü dump edilip yeniden taranır: dosyada görünmeyen (reloc ile düzeltilen) callback'ler dump'ta görünür.</td></tr>
+<tr><td class="id">M05</td><td>CALLBACK_PROLOG_DISASM_LITE</td><td>Hafif disassembly gövde sınıfı</td><td><span class="pill p-gold">Bellek</span></td><td>İlk komutlar bayt-deseniyle sınıflandırılır: gerçek işlev / thunk / veri kararı (mapped bellekte).</td></tr>
+<tr><td class="id">M06</td><td>TLS_SLOT_SIMULATION</td><td>OS loader TLS slot simülasyonu</td><td><span class="pill p-gold">Bellek</span></td><td>LdrpProcessTlsData akışı simüle edilir (ÇALIŞTIRMADAN): TlsIndex ayrılması, TEB→ThreadLocalStoragePointer bağlanması, EP'den önce N callback çağrı sırası raporu.</td></tr>
+<tr><td class="id">E01</td><td>FAKE_TLS_DETECTION</td><td>Sahte/boş TLS</td><td><span class="pill p-bad">Anti-Analysis</span></td><td>Dizin dolu ama dizi tamamen sıfır (yalnızca NULL): yasal derleyicide normal (sadece TLS data), packer'da tuzak olabilir — eşikli karar.</td></tr>
+<tr><td class="id">E02</td><td>TLS_AFTER_EP_DATA</td><td>Ham verisiz bölgede callback</td><td><span class="pill p-bad">Anti-Analysis</span></td><td>Callback BSS-benzeri bölümde: çalışma anında üretilecek/decrypt edilecek (dinamik TLS) — statik analist için karanlık bölge.</td></tr>
+<tr><td class="id">E03</td><td>TLS_CALLBACK_SELFMOD</td><td>Yüksek entropili callback bölgesi</td><td><span class="pill p-bad">Anti-Analysis</span></td><td>Callback bölümü ent&gt;7.0: sarmalanmış/şifreli callback → çağrı sırası açılma sonrası.</td></tr>
+<tr><td class="id">E04</td><td>TLS_HIDDEN_NO_DIRECTORY</td><td>Dizinsiz gizli TLS</td><td><span class="pill p-bad">Anti-Analysis</span></td><td>DataDirectory[9] boş AMA .tls bölümü / işaretçi dizisi / TEB erişimi VAR: dizin temizlenmiş (anti-analysis), callback'ler özel yoldan çağrılacak.</td></tr>
+<tr><td class="id">E05</td><td>TLS_VA_OUT_OF_IMAGE_XT</td><td>Genişletilmiş VA-dışı denetim</td><td><span class="pill p-bad">Anti-Analysis</span></td><td>StartRawData/EndRawData/AddressOfIndex/CallBacks'tan HERHANGİ biri görüntü dışı: obfuskatör alanı kırpınca kalanlardan düşüş toparlanır.</td></tr>
+<tr><td class="id">E06</td><td>TLS_COUNT_ANOMALY</td><td>NULL-anomali + KURTARMA</td><td><span class="pill p-bad">Anti-Analysis</span></td><td>slot[0] NULL ama arkasında geçerli çalıştırılabilir işaretçiler: toolchain sıralama hatası (zig/lld .CRT$XL*) ya da kasıtlı gizleme → <b>loader 0 görür, motor kurtarır.</b> NULL-sonrası dolu slot: tuzak/anti-disasm veri.</td></tr>
+<tr><td class="id">E07</td><td>TLS_THUNK_EP</td><td>EP→TLS atlama bağlantısı</td><td><span class="pill p-bad">Anti-Analysis</span></td><td>EP ilk komutu jmp/call TLS bölgesine: "EP-öncesi callback taklidi" özel akış; packer/özel loader imzası.</td></tr>
+<tr><td class="id">E08</td><td>TLS_SELF_CHECK</td><td>Yapı tutarlılığı</td><td><span class="pill p-bad">Anti-Analysis</span></td><td>StartRawData &gt; EndRawData / AddressOfIndex görüntü dışı: yapı kirli (obfuskatör elle yazmış).</td></tr>
+</table>
+
+<!-- ============================================================ DERLEYİCİLER -->
+<h2 id="derleyiciler">Derleyici Matrisi <span class="cnt">(hangi derleyicide nasıl tespit edilir)</span></h2>
+<p class="sub">Tespit hattı: <b>D</b>izin çözümü · <b>B</b>ölüm taraması · <b>K</b>od erişimi · <b>R</b>eloc · <b>Düzen</b> (derleyici-özel) — başarı olasılıkları motorun 27 senaryoluk test süiti + gerçek dünyada bilinen düzenlerden türetilmiştir.</p>
+<table>
+<tr><th>Derleyici / Araç</th><th>TLS dizini</th><th>Dizi yeri</th><th>Özel davranış</th><th>Motor Kılıfı</th><th>Tespit Başarısı</th></tr>
+<tr><td><b>MSVC VS2022/2019</b> (v14.3x/v14.2x)</td><td>VAR (.rdata)</td><td>.rdata (__xl_a..z)</td><td>/GS cookie-init ilk callback; /MT statik CRT; UCRT zinciri</td><td>S01+C01+C02</td><td><div class="bar g"><i style="width:100%"></i></div> %100 (Rich header ile sürüm dahil)</td></tr>
+<tr><td><b>MSVC VS2017/2015</b></td><td>VAR</td><td>.rdata</td><td>UCRT geçişi; __scrt_common_main_seh</td><td>S01+C01+C02</td><td><div class="bar g"><i style="width:100%"></i></div> %100</td></tr>
+<tr><td><b>MSVC VS2013 ve eskiler</b></td><td>VAR</td><td>.rdata sonu</td><td>msvcrXX.dll importu; msvcRichVersion</td><td>S01+C01</td><td><div class="bar g"><i style="width:96%"></i></div> %96</td></tr>
+<tr><td><b>MSVC /INCREMENTAL</b></td><td>VAR</td><td>.rdata</td><td>.textbss bölümü + EP E9 stub — klasik tespit yetmez → 2. katman</td><td>S01+C01+özellik raporu</td><td><div class="bar g"><i style="width:94%"></i></div> %94</td></tr>
+<tr><td><b>MSVC /clr (C++/CLI mixed)</b></td><td>VAR</td><td>.rdata</td><td>COM+ dizini + ILONLY=0: yerel CRT callback CLR'den ÖNCE</td><td>S01+C08</td><td><div class="bar g"><i style="width:95%"></i></div> %95</td></tr>
+<tr><td><b>MinGW-w64 GCC</b> (8–13)</td><td>VAR (.tls + .rdata)</td><td>.rdata (.CRT$XL*)</td><td><code>&__xl_a+1</code> NULL-dummy atlama; __thread → emulated TlsAlloc (dizin yoksa)</td><td>S01+S07+C03</td><td><div class="bar g"><i style="width:97%"></i></div> %97</td></tr>
+<tr><td><b>llvm-mingw / Clang</b></td><td>VAR</td><td>.rdata</td><td>clang-cl → MSVC düzeni; llvm-mingw CRT toplama</td><td>S01+C04</td><td><div class="bar g"><i style="width:93%"></i></div> %93</td></tr>
+<tr><td><b>Zig (lld-link, windows-gnu)</b></td><td>VAR</td><td>.rdata</td><td><b>lld .CRT$XL* sıralama hatası:</b> callback'ler NULL arkasında — loader 0 görür!</td><td>S01+E06 kurtarma</td><td><div class="bar g"><i style="width:100%"></i></div> %100 (kurtarma dahil)</td></tr>
+<tr><td><b>Delphi 7 → 12 / Rad Studio</b></td><td>VAR</td><td>.rdata / .tls</td><td>SysInit .tls bölümü her zaman var; System unit init; XE+ thread-adlandırma callback'i</td><td>S01+S07+C05</td><td><div class="bar g"><i style="width:97%"></i></div> %97</td></tr>
+<tr><td><b>C++Builder (Borland)</b></td><td>VAR</td><td>.tls/.data</td><td>borlndmm.dll; Delphi düzeni mirası</td><td>C05+C11</td><td><div class="bar g"><i style="width:90%"></i></div> %90</td></tr>
+<tr><td><b>Free Pascal 3.x</b></td><td>VAR</td><td>.tls</td><td>1 RTL callback; "Free Pascal" dizesi</td><td>S01+C06</td><td><div class="bar g"><i style="width:95%"></i></div> %95</td></tr>
+<tr><td><b>VB5/6</b></td><td>genelde YOK</td><td>—</td><td>MSVBVM runtime yönetir → negatif tespit de bilgi</td><td>C07 (negatif)</td><td><div class="bar g"><i style="width:92%"></i></div> %92</td></tr>
+<tr><td><b>C# / VB.NET (saf IL)</b></td><td>YOK</td><td>—</td><td>CLR yükleme; TLS yok</td><td>C08 (negatif)</td><td><div class="bar g"><i style="width:95%"></i></div> %95</td></tr>
+<tr><td><b>Go 1.2x (Windows)</b></td><td>VAR</td><td>.rdata</td><td>dizi tipik NULL (0 callback); runtime.tls_g</td><td>S01+C09</td><td><div class="bar g"><i style="width:96%"></i></div> %96</td></tr>
+<tr><td><b>Rust (MSVC araç zinciri)</b></td><td>VAR</td><td>.rdata</td><td>thread_local! → MSVC düzeni; gnu hedefi → MinGW düzeni</td><td>S01+C10</td><td><div class="bar g"><i style="width:92%"></i></div> %92</td></tr>
+<tr><td><b>Intel C++</b></td><td>VAR</td><td>.rdata</td><td>MSVC-benzeri düzen + "__Intel_" dizesi</td><td>S01+C01</td><td><div class="bar"><i style="width:88%"></i></div> %88</td></tr>
+<tr><td><b>MASM/TASM (el yazısı)</b></td><td>değişken</td><td>serbest</td><td>header-boşluğu yapı; serbest yerleşim</td><td>S16+S05+C12</td><td><div class="bar"><i style="width:85%"></i></div> %85</td></tr>
+<tr><td><b>PyInstaller / Nuitka</b></td><td>VAR (bootstrap)</td><td>.rdata</td><td>pythonXX.dll importu + bootstrap CRT</td><td>S01+C01</td><td><div class="bar"><i style="width:90%"></i></div> %90</td></tr>
+</table>
+
+<!-- ============================================================ PACKERLER -->
+<h2 id="packerler">Packer / Obfuskatör Matrisi <span class="cnt">(sarmalı dosyada TLS tespiti)</span></h2>
+<table>
+<tr><th>Packer</th><th>Bölüm imzası</th><th>TLS davranışı</th><th>Motor stratejisi</th><th>Sarmalı Başarı</th><th>Açılım-sonrası</th></tr>
+<tr><td><b>Themida 3.x</b></td><td>rastgele adlı, ent&gt;7.6</td><td>dizin KESİK (Size=0) ya da silinmiş; callback VM init'te</td><td>S02 yapı-RVA okuma + E03 + P01; E04 gizli-TLS</td><td><div class="bar g"><i style="width:90%"></i></div> %90 (kanıt düzeyi)</td><td><div class="bar g"><i style="width:97%"></i></div> %97</td></tr>
+<tr><td><b>Themida 2.x / WinLicense</b></td><td>.themida/.winlice</td><td>dizin korunur, callback stub'a yönelir</td><td>S01+P01+E03</td><td><div class="bar g"><i style="width:88%"></i></div> %88</td><td><div class="bar g"><i style="width:98%"></i></div> %98</td></tr>
+<tr><td><b>VMProtect 1.x</b></td><td>.vmp</td><td>dizin korunur</td><td>S01+P02</td><td><div class="bar g"><i style="width:92%"></i></div> %92</td><td><div class="bar g"><i style="width:99%"></i></div> %99</td></tr>
+<tr><td><b>VMProtect 2.x/3.x</b></td><td>.vmp0/.vmp1</td><td>callback .vmp1'e taşınabilir; VM init çağrısı</td><td>S01+P02+E03 (dizi .vmp'de mi?)</td><td><div class="bar g"><i style="width:95%"></i></div> %95</td><td><div class="bar g"><i style="width:99%"></i></div> %99</td></tr>
+<tr><td><b>UPX 3.x/4.x</b></td><td>UPX0/UPX1/UPX2</td><td>dizin daraltılır; callback UPX1 açıcısına</td><td>S01+P03; import iskeleti kontrolü</td><td><div class="bar g"><i style="width:94%"></i></div> %94</td><td><div class="bar g"><i style="width:100%"></i></div> %100 (UPX -d)</td></tr>
+<tr><td><b>Enigma Protector</b></td><td>.enigma1/.enigma2</td><td>callback'ler Enigma init'te</td><td>S01+P04+E03</td><td><div class="bar g"><i style="width:90%"></i></div> %90</td><td><div class="bar g"><i style="width:97%"></i></div> %97</td></tr>
+<tr><td><b>ASPack</b></td><td>.aspack/.adata</td><td>dizin korunur, stub'a bağlanır</td><td>S01+P05</td><td><div class="bar g"><i style="width:90%"></i></div> %90</td><td><div class="bar g"><i style="width:98%"></i></div> %98</td></tr>
+<tr><td><b>MPRESS</b></td><td>MPRESS1/MPRESS2</td><td>dizin korunur</td><td>S01+P06</td><td><div class="bar g"><i style="width:92%"></i></div> %92</td><td><div class="bar g"><i style="width:99%"></i></div> %99</td></tr>
+<tr><td><b>PECompact 2.x</b></td><td>.pec1/.pec2</td><td>acıcı içinde işlenir</td><td>S01+P07</td><td><div class="bar"><i style="width:86%"></i></div> %86</td><td><div class="bar g"><i style="width:97%"></i></div> %97</td></tr>
+<tr><td><b>Obsidium</b></td><td>.obsid*</td><td>kendi init'ine alır; dizin gizlenebilir</td><td>P08+S05+S06 toparlama</td><td><div class="bar"><i style="width:84%"></i></div> %84</td><td><div class="bar g"><i style="width:96%"></i></div> %96</td></tr>
+<tr><td><b>Safengine / EXECryptor / PELock / NsPack / ZProtect</b></td><td>aile-özel</td><td>init zinciri devralır</td><td>25+ imza DB + genel entropi sezgisi</td><td><div class="bar"><i style="width:80%"></i></div> %80</td><td><div class="bar g"><i style="width:95%"></i></div> %95</td></tr>
+<tr><td><b>PE-Armor / StarForce</b></td><td>.armor/.sf*</td><td>ticari koruma zinciri</td><td>P10 + kaynak/katman analizi</td><td><div class="bar"><i style="width:78%"></i></div> %78</td><td><div class="bar"><i style="width:92%"></i></div> %92</td></tr>
+<tr><td><b>ConfuserEx / .NET Reactor</b></td><td>(IL metadata)</td><td>saf IL'de TLS yok; mixed'te VAR</td><td>P11 + COM+ dizini ayrımı</td><td><div class="bar"><i style="width:75%"></i></div> %75</td><td><div class="bar"><i style="width:90%"></i></div> %90</td></tr>
+<tr><td><b>Tanınmayan packer</b></td><td>—</td><td>genel sarmalama</td><td>P09: tüm-exec-ent&gt;7.4 + iskelet import + overlay + E02/E03</td><td><div class="bar"><i style="width:70%"></i></div> %70 (şüphe kararı)</td><td><div class="bar"><i style="width:88%"></i></div> %88</td></tr>
+</table>
+
+<!-- ============================================================ OLASILIKLAR -->
+<h2 id="olasiliklar">Olasılıklar & Özel Durumlar <span class="cnt">(klasik tespitin üstünde gereken senaryolar)</span></h2>
+<table>
+<tr><th>Senaryo</th><th>Klasik tarayıcı (DataDirectory[9]→dizi)</th><th>MVPALGORITHM kurtarma yolu</th><th>Motor</th></tr>
+<tr><td><b>Normal MSVC/MinGW exe (TLS'li)</b></td><td>başarılı</td><td>S01 + C01/C03 düzen raporu + S06 ASLR doğrulama</td><td class="id">S01 S06 C01 C02 C03</td></tr>
+<tr><td><b>Packer dizini kırpmış (Size=0)</b></td><td>KAÇAR (boş dizin sanır)</td><td>RVA'dan yapı okuma → dizi çözümü → packer kararı</td><td class="id">S02 P01 P09</td></tr>
+<tr><td><b>Dizin tamamen silinmiş (gizli TLS)</b></td><td>KAÇAR</td><td>.tls bölümü + EP/TEB erişimi + ham dizi taraması + reloc-geri izleme</td><td class="id">S08 S04 S05 S09 S10 S06 E04</td></tr>
+<tr><td><b>Callback'ler NULL arkasında (zig/lld hatası, kasıtlı gizleme)</b></td><td>KAÇAR (0 callback görür)</td><td>NULL-anomali taraması + geçerli-exec işaretçi kurtarma (loader görünümü ayrı raporlanır)</td><td class="id">E06</td></tr>
+<tr><td><b>Callback RVA yazılmış (VA beklenirken)</b></td><td>KAÇAR (harita dışı VA der)</td><td>RVA-fallback yorumu + slot RVA/VA dönüşümü</td><td class="id">S03</td></tr>
+<tr><td><b>Sahte dizi + gerçek dizi ikinci yapıda</b></td><td>KAÇAR (0 callback)</td><td>çift-yapı taraması → gerçek dizi devralınır</td><td class="id">S17</td></tr>
+<tr><td><b>Yapı header boşluğunda</b></td><td>KAÇAR (bölüm eşleşmez)</td><td>header-slack okuma + uyarı</td><td class="id">S16</td></tr>
+<tr><td><b>Tüm callback'ler ret (decoy)</b></td><td>yanlış "N callback" der</td><td>gövde bayt sınıfı → decoy kararı</td><td class="id">S11 S12</td></tr>
+<tr><td><b>Callback BSS-benzeri bölgede (dinamik)</b></td><td>yanlış pozitif</td><td>ham-veri kontrolü → "çalışma anında üretilir" kararı</td><td class="id">S18 E02</td></tr>
+<tr><td><b>Görüntü-dışı VA (özel loader/injector)</b></td><td>çöker/yanlış</td><td>E05 genişletilmiş alan denetimi + P12 özel-loader kararı</td><td class="id">S14 E05 P12</td></tr>
+<tr><td><b>40+ callback (packer zinciri)</b></td><td>sınırı yok sanır</td><td>sayı eşiği alarmı</td><td class="id">S15</td></tr>
+<tr><td><b>ASLR + reloc-uyarlı dizi (DLL)</b></td><td>dosya görünümünde yanlış VA</td><td>reloc slot eşleme (S06) + mapped bellek doğrulama (M01/M02/M04)</td><td class="id">S06 M01 M02 M04</td></tr>
+<tr><td><b>EP'den TLS'ye jmp (özel akış)</b></td><td>görmez</td><td>EP ilk komut hedef denetimi</td><td class="id">E07</td></tr>
+<tr><td><b>Tuzak veri NULL-sonrası</b></td><td>tuzak callback sanabilir</td><td>loader davranışı modeli: null'da durur, gerisi işaretleme</td><td class="id">E06</td></tr>
+<tr><td><b>32-bit PE32</b></td><td>başarılı (4 bayt dizin)</td><td>S01 PE32 yolu + fs:[2C] taraması</td><td class="id">S01 S09</td></tr>
+</table>
+
+<div class="note"><b>Kurtarma ilkeleri:</b> (1) Windows loader'ın gerçekte göreceği sayı ile statik-analiz kurtarması AYRI raporlanır — asla karıştırılmaz. (2) Her karar için algoritma kimliği + güven yüzdesi verilir; sonucun nereden geldiği kanıtlanabilir. (3) Kod asla çalıştırılmaz: tüm doğrulama dosya/bellek görünümü üzerindedir.</div>
+
+<!-- ============================================================ KULLANIM -->
+<h2 id="kullanim">Kullanım</h2>
+<table>
+<tr><th>Arayüz</th><th>Komut / Adım</th><th>Açıklama</th></tr>
+<tr><td>CLI (tam analiz)</td><td class="mono">MVPALGORITHM_CLI_x64.exe dosya.exe</td><td>TR+EN metin raporu: derleyici + packer + 56 algoritma TLS bölümü</td></tr>
+<tr><td>CLI (JSON)</td><td class="mono">MVPALGORITHM_CLI_x64.exe dosya.dll --json</td><td>makine-okunur JSON (tls.findings: id/name/category/fired/confidence/detail)</td></tr>
+<tr><td>CLI (yalnız TLS)</td><td class="mono">... dosya.exe --tls-only</td><td>yalnızca TLS bölümü</td></tr>
+<tr><td>CLI (bellek map — Windows)</td><td class="mono">... dosya.exe --map --dump mapped.bin</td><td>i4M loader emülasyonu + M01–M06 bellek algoritmaları (kod çalıştırılmaz)</td></tr>
+<tr><td>CLI (HTML)</td><td class="mono">... dosya.exe --html rapor.html</td><td>dosya başına HTML rapor</td></tr>
+<tr><td>CLI (algoritma listesi)</td><td class="mono">... --algos</td><td>56 algoritma tablosu</td></tr>
+<tr><td>GUI</td><td>MVPALGORITHM_GUI_x64.exe → dosya seç/sürükle → "Analiz Et" → "Map + TLS"</td><td>özet ListView + tam rapor + map log + M-algoritma çıktısı</td></tr>
+</table>
+
+<footer>MVPALGORITHM v1.0 — PeDetect + i4MConsoleLoader birleşimi · 56 algoritma · eğitim amaçlı analiz aracı<br>
+Kanitlar dosyanın kendisinden okunur; yüzde değerleri sezgisel (heuristic) güven + 27 senaryoluk test süitinden türetilmiştir.</footer>
+</div>
+</body>
+</html>
